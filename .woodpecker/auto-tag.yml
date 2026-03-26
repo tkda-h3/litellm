@@ -1,0 +1,43 @@
+when:
+  - event: push
+    branch: main
+    path:
+      - litellm/**
+      - tests/test_litellm/llms/chatgpt/**
+      - Dockerfile
+      - docker/**
+      - pyproject.toml
+      - poetry.lock
+      - requirements.txt
+      - .woodpecker/**
+
+depends_on:
+  - test-chatgpt-auth
+
+steps:
+  - name: auto-tag
+    image: alpine/git:latest
+    environment:
+      GITHUB_TOKEN:
+        from_secret: github_token
+    commands:
+      - git remote set-url origin "https://x-access-token:$GITHUB_TOKEN@github.com/$CI_REPO.git"
+      - git config user.name "woodpecker-ci[bot]"
+      - git config user.email "woodpecker-ci[bot]@users.noreply.github.com"
+      - git fetch --tags --force
+      - |
+        latest_tag=$(git tag -l 'v*' --sort=-v:refname | head -n1)
+        if [ -z "$latest_tag" ]; then
+          new_tag="v1.0.0"
+        else
+          version=$(echo "$latest_tag" | sed 's/^v//')
+          major=$(echo "$version" | cut -d. -f1)
+          minor=$(echo "$version" | cut -d. -f2)
+          patch=$(echo "$version" | cut -d. -f3)
+          patch=$((patch + 1))
+          new_tag="v$major.$minor.$patch"
+        fi
+        echo "Creating tag: $new_tag"
+        git tag "$new_tag"
+        git push origin "$new_tag"
+        echo "Tag $new_tag pushed successfully"

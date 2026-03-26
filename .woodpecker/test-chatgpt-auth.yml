@@ -1,0 +1,19 @@
+when:
+  - event: [push, pull_request]
+    path:
+      - litellm/**
+      - tests/test_litellm/llms/chatgpt/**
+      - Dockerfile
+      - docker/**
+      - pyproject.toml
+      - poetry.lock
+      - requirements.txt
+      - .woodpecker/**
+
+steps:
+  - name: test-chatgpt-auth
+    image: python:3.12
+    commands:
+      - python -m pip install --upgrade pip
+      - pip install -e . pytest
+      - pytest tests/test_litellm/llms/chatgpt/test_chatgpt_authenticator.py -q

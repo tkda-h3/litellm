@@ -21,6 +21,7 @@ steps:
       GITHUB_TOKEN:
         from_secret: github_token
     commands:
+      - apk add --no-cache curl >/dev/null
       - |
         latest_tag=$(
           git ls-remote --refs --tags origin 'refs/tags/homelab-v*' \

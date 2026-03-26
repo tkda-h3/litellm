@@ -101,10 +101,17 @@ class Authenticator:
             return None
 
     def _write_auth_file(self, data: Dict[str, Any]) -> None:
+        temp_auth_file = f"{self.auth_file}.tmp"
         try:
-            with open(self.auth_file, "w") as f:
+            with open(temp_auth_file, "w") as f:
                 json.dump(data, f)
-        except IOError as exc:
+            os.replace(temp_auth_file, self.auth_file)
+        except (IOError, OSError) as exc:
+            if os.path.exists(temp_auth_file):
+                try:
+                    os.remove(temp_auth_file)
+                except OSError:
+                    pass
             verbose_logger.error("Failed to write ChatGPT auth file: %s", exc)
 
     def _is_token_expired(self, auth_data: Dict[str, Any], access_token: str) -> bool:

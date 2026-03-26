@@ -26,16 +26,16 @@ steps:
       - git config user.email "woodpecker-ci[bot]@users.noreply.github.com"
       - git fetch --tags --force
       - |
-        latest_tag=$(git tag -l 'v*' --sort=-v:refname | head -n1)
+        latest_tag=$(git tag -l 'homelab-v*' --sort=-v:refname | grep -E '^homelab-v[0-9]+\.[0-9]+\.[0-9]+$' | head -n1 || true)
         if [ -z "$latest_tag" ]; then
-          new_tag="v1.0.0"
+          new_tag="homelab-v1.0.19"
         else
-          version=$(echo "$latest_tag" | sed 's/^v//')
+          version=$(echo "$latest_tag" | sed 's/^homelab-v//')
           major=$(echo "$version" | cut -d. -f1)
           minor=$(echo "$version" | cut -d. -f2)
           patch=$(echo "$version" | cut -d. -f3)
           patch=$((patch + 1))
-          new_tag="v$major.$minor.$patch"
+          new_tag="homelab-v$major.$minor.$patch"
         fi
         echo "Creating tag: $new_tag"
         git tag "$new_tag"

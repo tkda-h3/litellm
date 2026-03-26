@@ -21,12 +21,15 @@ steps:
       GITHUB_TOKEN:
         from_secret: github_token
     commands:
-      - git remote set-url origin "https://x-access-token:$GITHUB_TOKEN@github.com/$CI_REPO.git"
-      - git config user.name "woodpecker-ci[bot]"
-      - git config user.email "woodpecker-ci[bot]@users.noreply.github.com"
-      - git fetch --tags --force
       - |
-        latest_tag=$(git tag -l 'homelab-v*' --sort=-v:refname | grep -E '^homelab-v[0-9]+\.[0-9]+\.[0-9]+$' | head -n1 || true)
+        latest_tag=$(
+          git ls-remote --refs --tags origin 'refs/tags/homelab-v*' \
+            | sed 's#.*refs/tags/##' \
+            | grep -E '^homelab-v[0-9]+\.[0-9]+\.[0-9]+$' \
+            | sort -V \
+            | tail -n1 \
+            || true
+        )
         if [ -z "$latest_tag" ]; then
           new_tag="homelab-v1.0.19"
         else
@@ -38,6 +41,10 @@ steps:
           new_tag="homelab-v$major.$minor.$patch"
         fi
         echo "Creating tag: $new_tag"
-        git tag "$new_tag"
-        git push origin "$new_tag"
+        curl -fsSL \
+          -X POST \
+          -H "Authorization: Bearer $GITHUB_TOKEN" \
+          -H "Accept: application/vnd.github+json" \
+          "https://api.github.com/repos/$CI_REPO/git/refs" \
+          -d "{\"ref\":\"refs/tags/$new_tag\",\"sha\":\"$CI_COMMIT_SHA\"}"
         echo "Tag $new_tag pushed successfully"

@@ -1,6 +1,7 @@
 import base64
 import json
 import os
+import tempfile
 import time
 from typing import Any, Dict, Optional
 
@@ -101,13 +102,24 @@ class Authenticator:
             return None
 
     def _write_auth_file(self, data: Dict[str, Any]) -> None:
-        temp_auth_file = f"{self.auth_file}.tmp"
+        temp_auth_file: Optional[str] = None
+        auth_dir = os.path.dirname(self.auth_file) or self.token_dir
         try:
-            with open(temp_auth_file, "w") as f:
+            with tempfile.NamedTemporaryFile(
+                mode="w",
+                dir=auth_dir,
+                prefix=f".{os.path.basename(self.auth_file)}.",
+                suffix=".tmp",
+                delete=False,
+                encoding="utf-8",
+            ) as f:
+                temp_auth_file = f.name
                 json.dump(data, f)
+                f.flush()
+                os.fsync(f.fileno())
             os.replace(temp_auth_file, self.auth_file)
         except (IOError, OSError) as exc:
-            if os.path.exists(temp_auth_file):
+            if temp_auth_file and os.path.exists(temp_auth_file):
                 try:
                     os.remove(temp_auth_file)
                 except OSError:

@@ -67,15 +67,12 @@ class TestChatGPTAuthenticator:
             mock_write.assert_called_once()
             assert mock_write.call_args[0][0]["account_id"] == "acct-123"
 
-    def test_write_auth_file_is_atomic(self, authenticator):
-        authenticator.auth_file = "/tmp/chatgpt-auth.json"
+    def test_write_auth_file_is_atomic(self, authenticator, tmp_path):
+        authenticator.auth_file = str(tmp_path / "chatgpt-auth.json")
 
-        with patch("builtins.open", mock_open()) as mocked_open, patch(
-            "os.replace"
-        ) as mock_replace:
-            authenticator._write_auth_file({"access_token": "token-123"})
+        authenticator._write_auth_file({"access_token": "token-123"})
 
-        mocked_open.assert_called_once_with("/tmp/chatgpt-auth.json.tmp", "w")
-        mock_replace.assert_called_once_with(
-            "/tmp/chatgpt-auth.json.tmp", "/tmp/chatgpt-auth.json"
-        )
+        assert json.loads(tmp_path.joinpath("chatgpt-auth.json").read_text()) == {
+            "access_token": "token-123"
+        }
+        assert list(tmp_path.glob(".chatgpt-auth.json.*.tmp")) == []
